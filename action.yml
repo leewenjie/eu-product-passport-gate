@@ -1,0 +1,35 @@
+name: "Hillmere EU Battery Passport & EUDR Zero-Egress Gate"
+description: "Zero-egress validator and packager for EU Battery Passport (Reg 2023/1542, Feb 18 2027) and EUDR TRACES GeoJSON DDS (Reg 2023/1115)."
+author: "Hillmere Private Limited"
+branding:
+  icon: "battery-charging"
+  color: "green"
+inputs:
+  mode:
+    description: "Compliance mode: battery or eudr"
+    required: true
+  input-path:
+    description: "Path to input Battery Passport JSON or EUDR DDS JSON"
+    required: true
+  output-dir:
+    description: "Output directory for partitioned passport / DDS artifacts and SHA256SUMS.txt"
+    required: false
+    default: "passport-gate-out"
+outputs:
+  compliant:
+    description: "true when zero blocking errors exist"
+    value: ${{ steps.gate.outputs.compliant }}
+  readiness-score:
+    description: "Compliance readiness score (0-100)"
+    value: ${{ steps.gate.outputs.readiness_score }}
+runs:
+  using: "composite"
+  steps:
+    - name: Run EU Product Passport / EUDR Gate
+      id: gate
+      shell: bash
+      run: |
+        PYTHONPATH="${{ github.action_path }}" python3 -m passport_gate.cli \
+          --mode "${{ inputs.mode }}" \
+          --input "${{ inputs.input-path }}" \
+          --output-dir "${{ inputs.output-dir }}"
